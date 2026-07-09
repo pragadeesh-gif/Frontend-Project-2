@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CONTACT — A Photo Journal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Work+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1a1816;
+    --ink-soft:#242119;
+    --paper:#f0ebe0;
+    --paper-dim:#cfc7b4;
+    --red:#c1443d;
+    --amber:#d4a24e;
+    --line: rgba(240,235,224,0.14);
+    --radius: 3px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--paper);
+    font-family:'Work Sans', sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:var(--red); color:var(--paper); }
+
+  .sprocket-strip{
+    display:flex;
+    justify-content:space-between;
+    padding:0 18px;
+    background:var(--ink-soft);
+    border-bottom:1px solid var(--line);
+    border-top:1px solid var(--line);
+  }
+  .sprocket-strip.bottom{ border-bottom:none; }
+  .sprocket-strip span{
+    width:10px;height:16px;margin:6px 0;
+    background:var(--ink);
+    border-radius:2px;
+    flex:none;
+  }
+
+  header{
+    padding:56px 6vw 32px;
+    border-bottom:1px solid var(--line);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:.14em;
+    color:var(--amber);
+    text-transform:uppercase;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:8px;height:8px;border-radius:50%;
+    background:var(--red);
+    box-shadow:0 0 0 3px rgba(193,68,61,0.25);
+  }
+  h1{
+    font-family:'Playfair Display', serif;
+    font-weight:700;
+    font-size:clamp(2.4rem, 6vw, 4.6rem);
+    line-height:0.95;
+    margin:0 0 14px;
+    letter-spacing:-0.01em;
+  }
+  h1 em{ color:var(--red); font-style:italic; font-weight:500; }
+  header p.sub{
+    max-width:46ch;
+    color:var(--paper-dim);
+    font-size:15px;
+    line-height:1.6;
+    margin:0;
+  }
+  .roll-count{
+    position:absolute;
+    right:6vw; top:56px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    color:var(--paper-dim);
+    text-align:right;
+    line-height:1.6;
+  }
+  .roll-count b{ color:var(--paper); font-size:15px; }
+
+  .filters{
+    display:flex;
+    gap:8px;
+    padding:20px 6vw;
+    overflow-x:auto;
+    border-bottom:1px solid var(--line);
+    scrollbar-width:none;
+  }
+  .filters::-webkit-scrollbar{ display:none; }
+  .filter-tab{
+    flex:none;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--paper-dim);
+    background:transparent;
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:8px 16px;
+    cursor:pointer;
+    transition: color .25s ease, border-color .25s ease, background .25s ease, transform .2s ease;
+  }
+  .filter-tab:hover{
+    color:var(--paper);
+    border-color:var(--paper-dim);
+    transform:translateY(-1px);
+  }
+  .filter-tab.active{
+    color:var(--ink);
+    background:var(--amber);
+    border-color:var(--amber);
+  }
+
+  .gallery{
+    padding:36px 6vw 80px;
+    display:grid;
+    grid-template-columns:repeat(4, 1fr);
+    grid-auto-rows:190px;
+    gap:14px;
+  }
+  .frame{
+    position:relative;
+    overflow:hidden;
+    border-radius:var(--radius);
+    cursor:pointer;
+    background:var(--ink-soft);
+    opacity:0;
+    transform:translateY(14px);
+    animation:rise .6s ease forwards;
+  }
+  @keyframes rise{ to{ opacity:1; transform:translateY(0); } }
+
+  .frame.tall{ grid-row: span 2; }
+  .frame.wide{ grid-column: span 2; }
+
+  .frame img{
+    width:100%; height:100%;
+    object-fit:cover;
+    display:block;
+    filter:grayscale(0.1) contrast(1.02);
+    transition: transform .7s cubic-bezier(.2,.7,.2,1), filter .5s ease;
+  }
+  .frame:hover img{
+    transform:scale(1.07);
+    filter:grayscale(0) contrast(1.06);
+  }
+
+  .frame::before{
+    content:attr(data-frame);
+    position:absolute; top:10px; left:10px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--paper);
+    background:rgba(26,24,22,0.55);
+    padding:3px 7px;
+    border-radius:2px;
+    letter-spacing:.04em;
+    z-index:2;
+    opacity:0;
+    transform:translateY(-4px);
+    transition:opacity .3s ease, transform .3s ease;
+  }
+  .frame:hover::before{ opacity:1; transform:translateY(0); }
+
+  .frame .overlay{
+    position:absolute; left:0; right:0; bottom:0;
+    padding:14px 14px 12px;
+    background:linear-gradient(to top, rgba(26,24,22,0.92), rgba(26,24,22,0));
+    transform:translateY(60%);
+    opacity:0;
+    transition:transform .4s ease, opacity .4s ease;
+  }
+  .frame:hover .overlay{ transform:translateY(0); opacity:1; }
+  .overlay .title{
+    font-family:'Playfair Display', serif;
+    font-style:italic;
+    font-size:16px;
+    margin:0 0 2px;
+  }
+  .overlay .loc{
+    font-family:'JetBrains Mono', monospace;
+    font-size:10.5px;
+    color:var(--amber);
+    letter-spacing:.04em;
+    text-transform:uppercase;
+  }
+
+  .frame::after{
+    content:"";
+    position:absolute; inset:0;
+    border:1px solid transparent;
+    border-radius:var(--radius);
+    transition:border-color .3s ease;
+    pointer-events:none;
+  }
+  .frame:hover::after{ border-color:var(--red); }
+
+  .lightbox{
+    position:fixed; inset:0;
+    background:rgba(15,13,11,0.97);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    opacity:0; visibility:hidden;
+    transition:opacity .3s ease, visibility 0s linear .3s;
+  }
+  .lightbox.open{
+    opacity:1; visibility:visible;
+    transition:opacity .3s ease, visibility 0s linear 0s;
+  }
+  .lightbox .glow{
+    position:absolute; inset:0;
+    background:radial-gradient(ellipse at center, rgba(193,68,61,0.10), transparent 60%);
+    pointer-events:none;
+  }
+  .lb-stage{
+    position:relative;
+    max-width:min(88vw, 1100px);
+    max-height:78vh;
+    width:100%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .lb-stage img{
+    max-width:100%; max-height:78vh;
+    border-radius:2px;
+    box-shadow:0 30px 80px rgba(0,0,0,0.6);
+    opacity:0;
+    transform:scale(.97);
+    transition:opacity .35s ease, transform .35s ease;
+  }
+  .lb-stage img.show{ opacity:1; transform:scale(1); }
+
+  .lb-caption{
+    position:absolute;
+    bottom:-52px; left:0; right:0;
+    display:flex; justify-content:space-between; align-items:baseline;
+    color:var(--paper-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:0 4px;
+  }
+  .lb-caption .t{
+    font-family:'Playfair Display', serif; font-style:italic;
+    color:var(--paper); font-size:16px;
+  }
+
+  .lb-close, .lb-nav{
+    position:absolute;
+    background:rgba(240,235,224,0.06);
+    border:1px solid var(--line);
+    color:var(--paper);
+    width:44px; height:44px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    font-size:18px;
+    transition: background .25s ease, transform .2s ease, border-color .25s ease;
+  }
+  .lb-close:hover, .lb-nav:hover{
+    background:var(--red);
+    border-color:var(--red);
+    transform:scale(1.06);
+  }
+  .lb-close{ top:26px; right:26px; }
+  .lb-nav.prev{ left:2%; top:50%; transform:translateY(-50%); }
+  .lb-nav.next{ right:2%; top:50%; transform:translateY(-50%); }
+  .lb-nav.prev:hover{ transform:translateY(-50%) scale(1.06); }
+  .lb-nav.next:hover{ transform:translateY(-50%) scale(1.06); }
+
+  .lb-index{
+    position:absolute; top:28px; left:6vw;
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px; color:var(--paper-dim);
+    letter-spacing:.08em;
+  }
+  .lb-index b{ color:var(--amber); }
+
+  footer{
+    text-align:center;
+    padding:26px 6vw 40px;
+    color:var(--paper-dim);
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing:.06em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+
+  @media (max-width: 1080px){
+    .gallery{ grid-template-columns:repeat(3, 1fr); }
+  }
+  @media (max-width: 760px){
+    header{ padding:40px 5vw 24px; }
+    .roll-count{ position:static; margin-top:18px; text-align:left; }
+    .gallery{ grid-template-columns:repeat(2, 1fr); grid-auto-rows:150px; padding:24px 5vw 60px; gap:10px; }
+    .frame.wide{ grid-column:span 2; }
+    .lb-nav{ width:38px; height:38px; font-size:15px; }
+    .lb-close{ width:38px; height:38px; top:16px; right:16px; }
+    .lb-index{ left:5vw; top:18px; }
+    .lb-caption{ font-size:10.5px; }
+  }
+  @media (max-width: 480px){
+    .gallery{ grid-template-columns:1fr; grid-auto-rows:220px; }
+    .frame.wide{ grid-column:span 1; }
+    .frame.tall{ grid-row:span 1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="sprocket-strip" id="sprocketTop"></div>
+
+<header>
+  <div class="eyebrow">Roll 004 · Developed 2026</div>
+  <h1>Contact<br><em>Sheet</em></h1>
+  <p class="sub">Frames pulled from five years on the road — a working archive, not a highlight reel. Tap any frame to view it full size.</p>
+  <div class="roll-count">FRAMES EXPOSED<br><b id="totalCount">00</b> / 36</div>
+</header>
+
+<nav class="filters" id="filters"></nav>
+
+<main class="gallery" id="gallery"></main>
+
+<footer>© CONTACT JOURNAL — SHOT ON FILM, SCANNED HONESTLY</footer>
+
+<div class="sprocket-strip bottom" id="sprocketBottom"></div>
+
+<div class="lightbox" id="lightbox">
+  <div class="glow"></div>
+  <div class="lb-index"><b id="lbCurrent">01</b> / <span id="lbTotal">20</span></div>
+  <div class="lb-close" id="lbClose">✕</div>
+  <div class="lb-nav prev" id="lbPrev">‹</div>
+  <div class="lb-stage">
+    <img id="lbImage" src="" alt="">
+    <div class="lb-caption">
+      <span class="t" id="lbTitle"></span>
+      <span id="lbLoc"></span>
+    </div>
+  </div>
+  <div class="lb-nav next" id="lbNext">›</div>
+</div>
+
+<script>
+  const photos = [
+    { seed:"land-01", cat:"Landscape", title:"Ridge Line at Dawn", loc:"Dolomites, Italy", size:"wide" },
+    { seed:"port-01", cat:"Portrait", title:"The Weaver's Pause", loc:"Chiang Mai, Thailand", size:"tall" },
+    { seed:"street-01", cat:"Street", title:"Corner Shop, Rain", loc:"Lisbon, Portugal", size:"" },
+    { seed:"wild-01", cat:"Wildlife", title:"Fox in Tall Grass", loc:"Isle of Skye, Scotland", size:"" },
+    { seed:"arch-01", cat:"Architecture", title:"Stairwell, Noon Light", loc:"Ahmedabad, India", size:"tall" },
+    { seed:"land-02", cat:"Landscape", title:"Low Tide, Long Exposure", loc:"Lofoten, Norway", size:"" },
+    { seed:"street-02", cat:"Street", title:"Newsstand at Dusk", loc:"Kolkata, India", size:"wide" },
+    { seed:"port-02", cat:"Portrait", title:"Grandmother, Kitchen Window", loc:"Oaxaca, Mexico", size:"" },
+    { seed:"wild-02", cat:"Wildlife", title:"Heron, Still Water", loc:"Everglades, Florida", size:"tall" },
+    { seed:"arch-03", cat:"Architecture", title:"Concrete and Sky", loc:"Brutalist Quarter, Berlin", size:"" },
+    { seed:"land-03", cat:"Landscape", title:"Salt Flats at Noon", loc:"Uyuni, Bolivia", size:"" },
+    { seed:"street-03", cat:"Street", title:"Barbershop, Open Door", loc:"Marrakesh, Morocco", size:"" },
+    { seed:"port-03", cat:"Portrait", title:"Fisherman, Salt-Worn Hands", loc:"Kerala, India", size:"wide" },
+    { seed:"wild-03", cat:"Wildlife", title:"Ibex on the Scree", loc:"Julian Alps, Slovenia", size:"" },
+    { seed:"arch-04", cat:"Architecture", title:"Spiral, Skylight Above", loc:"Vatican Museums, Rome", size:"tall" },
+    { seed:"land-04", cat:"Landscape", title:"Fog Over the Valley", loc:"Sapa, Vietnam", size:"" },
+    { seed:"street-04", cat:"Street", title:"Tram Line, Wet Cobble", loc:"Porto, Portugal", size:"" },
+    { seed:"port-04", cat:"Portrait", title:"Twins, Market Day", loc:"Antananarivo, Madagascar", size:"" },
+    { seed:"wild-04", cat:"Wildlife", title:"Elephant at First Light", loc:"Kaziranga, India", size:"wide" },
+    { seed:"arch-05", cat:"Architecture", title:"Courtyard Shadows", loc:"Fes, Morocco", size:"" },
+  ];
+
+  const gallery = document.getElementById('gallery');
+  const filtersEl = document.getElementById('filters');
+  const categories = ["All", ...new Set(photos.map(p => p.cat))];
+  let activeCat = "All";
+  let visible = [];
+
+  categories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'filter-tab' + (cat === 'All' ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      activeCat = cat;
+      document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      render();
+    });
+    filtersEl.appendChild(btn);
+  });
+
+  function frameNumber(i){
+    return String(i + 1).padStart(2, '0') + 'A';
+  }
+
+  function render(){
+    gallery.innerHTML = '';
+    visible = activeCat === 'All' ? photos : photos.filter(p => p.cat === activeCat);
+    visible.forEach((p, i) => {
+      const div = document.createElement('div');
+      div.className = 'frame ' + p.size;
+      div.style.animationDelay = (i * 0.04) + 's';
+      div.dataset.frame = frameNumber(i);
+      div.innerHTML = `
+        <img src="https://picsum.photos/seed/${p.seed}/800/900" alt="${p.title}, ${p.loc}" loading="lazy">
+        <div class="overlay">
+          <p class="title">${p.title}</p>
+          <p class="loc">${p.loc}</p>
+        </div>`;
+      div.addEventListener('click', () => openLightbox(i));
+      gallery.appendChild(div);
+    });
+    document.getElementById('totalCount').textContent = String(visible.length).padStart(2, '0');
+  }
+
+  function buildSprockets(){
+    ['sprocketTop','sprocketBottom'].forEach(id => {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      const count = Math.floor(window.innerWidth / 26);
+      for(let i=0;i<count;i++){
+        const s = document.createElement('span');
+        el.appendChild(s);
+      }
+    });
+  }
+  buildSprockets();
+  window.addEventListener('resize', buildSprockets);
+
+  const lightbox = document.getElementById('lightbox');
+  const lbImage = document.getElementById('lbImage');
+  const lbTitle = document.getElementById('lbTitle');
+  const lbLoc = document.getElementById('lbLoc');
+  const lbCurrent = document.getElementById('lbCurrent');
+  const lbTotal = document.getElementById('lbTotal');
+  let currentIndex = 0;
+
+  function openLightbox(i){
+    currentIndex = i;
+    updateLightbox();
+    lightbox.classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeLightbox(){
+    lightbox.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  function updateLightbox(){
+    const p = visible[currentIndex];
+    lbImage.classList.remove('show');
+    const src = `https://picsum.photos/seed/${p.seed}/1400/1000`;
+    const preload = new Image();
+    preload.onload = () => {
+      lbImage.src = src;
+      requestAnimationFrame(() => lbImage.classList.add('show'));
+    };
+    preload.src = src;
+    lbTitle.textContent = p.title;
+    lbLoc.textContent = p.loc;
+    lbCurrent.textContent = String(currentIndex + 1).padStart(2, '0');
+    lbTotal.textContent = String(visible.length).padStart(2, '0');
+  }
+  function nextImage(){ currentIndex = (currentIndex + 1) % visible.length; updateLightbox(); }
+  function prevImage(){ currentIndex = (currentIndex - 1 + visible.length) % visible.length; updateLightbox(); }
+
+  document.getElementById('lbClose').addEventListener('click', closeLightbox);
+  document.getElementById('lbNext').addEventListener('click', nextImage);
+  document.getElementById('lbPrev').addEventListener('click', prevImage);
+  lightbox.addEventListener('click', e => { if(e.target === lightbox) closeLightbox(); });
+
+  document.addEventListener('keydown', e => {
+    if(!lightbox.classList.contains('open')) return;
+    if(e.key === 'Escape') closeLightbox();
+    if(e.key === 'ArrowRight') nextImage();
+    if(e.key === 'ArrowLeft') prevImage();
+  });
+
+  let touchStartX = 0;
+  lightbox.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; });
+  lightbox.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if(Math.abs(dx) > 50){ dx > 0 ? prevImage() : nextImage(); }
+  });
+
+  render();
+</script>
+</body>
+</html>
